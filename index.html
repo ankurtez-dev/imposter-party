@@ -33,7 +33,7 @@ hr{border:0;border-top:1px solid #ffffff20;margin:18px 0}.tiny{font-size:12px;co
 <div class="row" style="align-items:center"><div><span class="pill">ROOM CODE</span><h2 id="roomTitle" style="font-size:30px;letter-spacing:4px;margin:5px 0"></h2></div><button id="copy" class="ghost" style="max-width:130px">Copy code</button></div>
 <p class="muted">Share this code with your friends. Everyone joins on their own phone.</p>
 <div id="players" class="players"></div>
-<div id="hostControls"><label>Word pair (host only)</label><select id="pair"></select><label>Number of imposters</label><select id="hostImposters"><option value="1">1 imposter</option><option value="2">2 imposters</option></select><button id="start">Deal secret words</button></div>
+<div id="hostControls"><p class="notice">The game will choose a random word pair. The host will receive a secret word too.</p><label>Number of imposters</label><select id="hostImposters"><option value="1">1 imposter</option><option value="2">2 imposters</option></select><button id="start">Deal secret words</button></div>
 <p id="wait" class="notice hidden">Waiting for the host to start the round…</p>
 <button id="leave" class="ghost">Leave room</button>
 </section>
@@ -76,7 +76,7 @@ async function init(){if(!configured){alert("This website needs the Firebase set
  const {getAuth,signInAnonymously}=await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js");
  app=initializeApp(firebaseConfig);db=getDatabase(app);auth=getAuth(app);await signInAnonymously(auth);uid=auth.currentUser.uid;
  window.FB={ref,set,get,update,onValue,remove};return true}
-function fillPairs(){$("pair").innerHTML=pairs.map((p,i)=>`<option value="${i}">${p[0]} / ${p[1]}</option>`).join("")}fillPairs();
+
 async function enterRoom(create){if(!await init())return;playerName=$("name").value.trim();if(!playerName){alert("Enter your name first.");return}
  roomCode=create?code():$("room").value.trim().toUpperCase();if(!roomCode){alert("Enter a room code.");return}
  const r=FB.ref(db,"rooms/"+roomCode),snap=await FB.get(r);
@@ -95,7 +95,7 @@ function watchRoom(){if(unsubscribe)unsubscribe();unsubscribe=FB.onValue(FB.ref(
 function renderWord(){const p=roomData?.players?.[uid];if(!p?.word)return;$("secretWord").textContent=p.word;$("rolePill").textContent=p.role==="imposter"?"🕵️ YOU ARE THE IMPOSTER":"🙂 YOU ARE A VILLAGER";$("roleHint").textContent=p.role==="imposter"?"Blend in. Give a believable clue without knowing the villagers' word.":"Keep this word secret. Find the player whose clues don't fit.";$("hiddenWord").classList.add("hidden");$("secretWord").classList.remove("hidden")}
 $("create").onclick=()=>enterRoom(true);$("join").onclick=()=>enterRoom(false);
 $("start").onclick=async()=>{if(!roomData||roomData.host!==uid)return;const entries=Object.entries(roomData.players||{});const n=Number($("hostImposters").value);if(entries.length<3){alert("At least 3 players are needed.");return}if(n>=entries.length){alert("Too many imposters.");return}
- const [v,i]=pairs[Number($("pair").value)];const shuffled=[...entries.map(([id])=>id)].sort(()=>Math.random()-.5);const spies=new Set(shuffled.slice(0,n));const changes={status:"dealt",imposters:n,commonWord:v,imposterWord:i};
+ const [v,i]=pairs[Math.floor(Math.random()*pairs.length)];const shuffled=[...entries.map(([id])=>id)].sort(()=>Math.random()-.5);const spies=new Set(shuffled.slice(0,n));const changes={status:"dealt",imposters:n};
  entries.forEach(([id])=>{changes["players/"+id+"/word"]=spies.has(id)?i:v;changes["players/"+id+"/role"]=spies.has(id)?"imposter":"villager"});await FB.update(FB.ref(db,"rooms/"+roomCode),changes)}
 $("hideWord").onclick=()=>{$("secretWord").classList.add("hidden");$("hiddenWord").classList.remove("hidden")};
 $("backLobby").onclick=()=>show("lobby");$("showMyWord").onclick=()=>{show("secret");renderWord()};
